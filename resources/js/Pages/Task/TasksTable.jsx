@@ -4,7 +4,7 @@ import SelectInput from "@/Components/SelectInput";
 import TextInput from "@/Components/TextInput";
 import TableHeading from "@/Components/TableHeading";
 import { TASK_STATUS_CLASS_MAP, TASK_STATUS_TEXT_MAP } from "@/constants.jsx";
-import { Link, router } from "@inertiajs/react";
+import { Link, router, usePage } from "@inertiajs/react";
 
 export default function TasksTable({
   tasks,
@@ -12,6 +12,7 @@ export default function TasksTable({
   queryParams = null,
   hideProjectColumn = false,
 }) {
+  const { auth } = usePage().props;
   queryParams = queryParams || {};
   const { searchFieldChanged, onKeyDown, sortChanged } = tableControls(queryParams, router);
 
@@ -146,6 +147,7 @@ export default function TasksTable({
                 <td className="px-3 py-2 text-nowrap">{task.due_date}</td>
                 <td className="px-3 py-2">{task.createdBy.name}</td>
                 <td className="px-3 py-2 text-nowrap">
+                  {auth.user.operate ? <>
                   <Link
                     href={route("task.edit", task.id)}
                     className="font-medium text-blue-600 dark:text-blue-500 hover:underline mx-1"
@@ -158,6 +160,7 @@ export default function TasksTable({
                   >
                     Delete
                   </button>
+                  </> : <Link href={route("task.show", task.id)}>View</Link>}
                 </td>
               </tr>
             ))}

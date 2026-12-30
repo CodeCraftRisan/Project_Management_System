@@ -13,12 +13,12 @@ export default function Index({ auth, mine, success, tasks, queryParams = null }
           <h2 className="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight">
             {mine ? "My Tasks" : "Tasks"}
           </h2>
-          <Link
+          {auth.user.operate && <Link
             href={route("task.create")}
             className="bg-emerald-500 py-1 px-3 text-white rounded shadow transition-all hover:bg-emerald-600"
           >
             Add new
-          </Link>
+          </Link>}
         </div>
       }
     >

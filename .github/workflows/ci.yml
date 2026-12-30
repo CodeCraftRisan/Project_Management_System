@@ -34,3 +34,21 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: php artisan test
+      - name: Verify upgrade and browser workflow on temporary SQLite
+        env:
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ${{ runner.temp }}/erp-test.sqlite
+        run: |
+          touch "$DB_DATABASE"
+          php artisan migrate --path=database/migrations/0001_01_01_000000_create_users_table.php --path=database/migrations/2025_02_07_041018_create_projects_table.php --path=database/migrations/2025_02_07_041233_create_tasks_table.php
+          export ERP_TEST_PASSWORD="$(openssl rand -hex 24)"
+          php artisan tinker --execute='DB::table("users")->insert(["name"=>"Demo Admin","email"=>"local-admin@example.test","email_verified_at"=>now(),"password"=>Hash::make(getenv("ERP_TEST_PASSWORD"))]); DB::table("projects")->insert(["name"=>"Original","status"=>"pending","created_by"=>1,"updated_by"=>1]);'
+          php artisan migrate
+          php artisan tinker --execute='if (App\Models\User::first()->role !== "employee" || App\Models\Project::first()->name !== "Original") { exit(1); }'
+          php artisan erp:admin local-admin@example.test
+          python3 -m venv "$RUNNER_TEMP/browser"
+          "$RUNNER_TEMP/browser/bin/pip" install --quiet playwright==1.55.0
+          php artisan serve --no-reload > "$RUNNER_TEMP/erp.log" 2>&1 &
+          trap 'kill $!' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8000/login >/dev/null
+          "$RUNNER_TEMP/browser/bin/python" tests/browser/operations.py

@@ -8,6 +8,7 @@ export default function Create({ auth }) {
   const { data, setData, post, errors, reset } = useForm({
     name: "",
     email: "",
+    role: "employee",
     password: "",
     password_confirmation: "",
   });
@@ -38,6 +39,15 @@ export default function Create({ auth }) {
               onSubmit={onSubmit}
               className="p-4 sm:p-8 bg-white dark:bg-gray-800 shadow sm:rounded-lg"
             >
+              <label className="block">Account role
+                <select className="block mt-1 w-full rounded-md dark:bg-gray-900" value={data.role}
+                  disabled={false} onChange={e => setData("role", e.target.value)}>
+                  <option value="employee">Employee</option>
+                  <option value="manager">Manager</option>
+                  <option value="admin">Admin</option>
+                </select>
+                <InputError message={errors.role} />
+              </label>
               <div className="mt-4">
                 <InputLabel htmlFor="user_name" value="User Name" />
 

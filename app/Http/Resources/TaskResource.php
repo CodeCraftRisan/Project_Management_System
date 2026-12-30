@@ -19,6 +19,9 @@ class TaskResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $full = $request->user()->can('operate');
+        $person = fn ($user) => $full ? new UserResource($user) : ['name' => $user->name];
+
         return [
             'id' => $this->id,
             'name' => $this->name,
@@ -30,11 +33,11 @@ class TaskResource extends JsonResource
             'image_path' => $this->image_path && !(str_starts_with($this->image_path, 'http')) ?
                 Storage::disk('public')->url($this->image_path) : $this->image_path,
             'project_id' => $this->project_id,
-            'project' => new ProjectResource($this->project),
+            'project' => $full ? new ProjectResource($this->project) : ['name' => $this->project->name],
             'assigned_user_id' => $this->assigned_user_id,
-            'assignedUser' => $this->assignedUser ? new UserResource($this->assignedUser) : null,
-            'createdBy' => new UserResource($this->createdBy),
-            'updatedBy' => new UserResource($this->updatedBy),
+            'assignedUser' => $this->assignedUser ? $person($this->assignedUser) : null,
+            'createdBy' => $person($this->createdBy),
+            'updatedBy' => $person($this->updatedBy),
         ];
     }
 }

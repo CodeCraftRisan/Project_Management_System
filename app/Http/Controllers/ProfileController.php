@@ -51,6 +51,10 @@ class ProfileController extends Controller
 
         $user = $request->user();
 
+        if ($user->role === 'admin' || $user->hasWorkHistory()) {
+            return back()->withErrors(['password' => 'Accounts with administrative access or work history cannot be deleted.']);
+        }
+
         Auth::logout();
 
         $user->delete();

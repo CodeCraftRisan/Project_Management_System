@@ -1,24 +1,23 @@
-# Project Management System
+# Meridian ERP · Project Management System
 
 [![CI](https://github.com/CodeCraftRisan/Project_Management_System/actions/workflows/ci.yml/badge.svg?branch=Develop)](https://github.com/CodeCraftRisan/Project_Management_System/actions/workflows/ci.yml)
 
-A shared workspace for tracking projects, assigning tasks and comparing individual progress with team totals. Laravel handles routing, validation and persistence. Inertia connects the controllers to a React interface styled with Tailwind CSS.
+A single-organization operations workspace for projects, staff records and inventory. Managers can trace a stock issue from an item and recipient to the recorded balance, operator and cost. Employees get a personal dashboard with only their own assignments.
 
-**Start exploring** · [Dashboard](resources/js/Pages/Dashboard.jsx) · [Task workflow](app/Http/Controllers/TaskController.php) · [Feature tests](tests/Feature/ProjectWorkflowTest.php) · [Setup](#local-setup)
+**Laravel 11 · Inertia.js · React 18 · Tailwind CSS · SQLite · Pest · Playwright**
 
-## A workflow to try
+[Setup](#local-setup) · [Access](#roles-and-access) · [Walkthrough](#try-an-office-rollout) · [Tests](#verification)
 
-Imagine a team preparing a new office. The project lead needs to know which tasks are still pending and who is responsible for them.
+## Roles and access
 
-| Step | Action | What to check |
-| --- | --- | --- |
-| 1 | Add an **Office rollout** project with status **Pending**. | Leave the deadline blank. No date should be inferred. |
-| 2 | Create a high-priority task called **Check inventory** and assign it to yourself. | The task appears in the project and in **My Tasks**. |
-| 3 | Assign a second task to a different user. | **All Tasks** includes both. **My Tasks** only includes your assignments. |
-| 4 | Filter **My Tasks** by status, then sort by deadline. | The view stays scoped to your account. |
-| 5 | Mark **Check inventory** as completed. | The dashboard updates your completed count and removes the task from active work. |
+| Capability | Employee | Manager | Admin |
+| --- | :---: | :---: | :---: |
+| View assigned tasks and change their status | Yes | Yes | Yes |
+| See team counts and all projects, create and assign tasks | — | Yes | Yes |
+| Maintain employee records and stock, view reports and export CSV | — | Yes | Yes |
+| Create login accounts and assign roles | — | — | Yes |
 
-The dashboard shows counts for pending, in-progress and completed tasks, plus the ten most recently created active assignments. Project and task records retain their creator and last editor. A project with linked tasks must be emptied by moving or deleting those tasks before it can be removed.
+[Laravel gates](app/Providers/AppServiceProvider.php) enforce permissions in [web routes](routes/web.php). Registration always creates an employee account. A manager can operate across all departments. **Employees** holds staff records and **Accounts** holds sign-ins. Marking a staff record inactive removes it from new stock issues but does not revoke a login.
 
 ## Local setup
 
@@ -38,48 +37,58 @@ npm run build
 php artisan serve
 ```
 
-Open [the local app](http://127.0.0.1:8000). Register with a test address. With the default log mailer, open the verification link from the latest message in `storage/logs/laravel.log` in the same browser. For a second assignee, use **Users** with fictional data. No database seed is required.
+Open [the local app](http://127.0.0.1:8000), register and verify your address. With the local log mailer, open the verification URL from the latest message in `storage/logs/laravel.log` in the same browser. In a second terminal, grant the first administrator role using the actual verified address.
 
-For live frontend changes, run `npm run dev` in a second terminal alongside the PHP server. Keep your application key, environment file, verification links and logs private.
+```sh
+php artisan erp:admin your-verified-email@example.com
+```
 
-## How the application fits together
+Refresh the dashboard. Use **Accounts** to assign manager or employee access. Another administrator must change your own role. No seeded accounts or default credentials are needed. For frontend development run `npm run dev` alongside the server. Use localhost or HTTPS for the browser's request UUID support.
+
+### Upgrading an existing installation
+
+Back up the database and uploads. Keep the existing application key. Run `composer install`, `npm ci`, `npm run build` and `php artisan migrate` from the updated checkout. Existing accounts start with **Employee** access. Promote a verified administrator with the command above, then assign roles. Do not run a fresh migration or reset on a populated installation. Rolling back the operations migration drops the new roster, stock and role data.
+
+## Try an office rollout
+
+1. Under **Employees**, add a technician with a unique code and work email.
+2. In **Inventory**, add a webcam at BDT 1,500.25 per piece with a reorder point of two.
+3. Receive five with a purchase reference. Issue three to the technician with a dispatch reference. The dashboard now shows two on hand and a low-stock alert.
+4. In **Reports**, filter by item, inclusive dates and issued movements. Apply the filters before downloading the CSV. The three units issued are worth BDT 4,500.75. Export includes all matching pages.
+5. Download current employee, inventory and project CSV summaries under **Current snapshots**. These ignore the movement filters.
+6. Create an **Office rollout** project. Assign an installation task to a login account. Sign in as that employee, open **My tasks**, select the task and update its status.
 
 ```mermaid
 flowchart TD
-  UI["React pages and Inertia forms"] --> Routes["Laravel web routes"]
-  Routes --> Auth["Authentication and email verification"]
-  Auth --> Controllers["Controllers and form requests"]
-  Controllers --> Models["Eloquent models"]
-  Models --> DB[("SQLite by default")]
-  Controllers --> Files["Public image storage"]
-  Controllers --> Resources["Inertia page props"]
-  Resources --> UI
+  A["Verified account"] --> B{"Role"}
+  B -->|Employee| C["Assigned tasks"]
+  B -->|Manager or admin| D["Operations dashboard"]
+  D --> E["Employee directory"]
+  D --> F["Receive or issue inventory"]
+  E -->|Active recipient| F
+  F --> G["Balance and ledger in one transaction"]
+  G --> H["Filtered reports and CSV"]
+  D --> I["Projects and tasks"]
+  I --> C
 ```
 
-| Area | Implementation |
-| --- | --- |
-| Page access | [Web routes](routes/web.php) group project, task, user and dashboard routes behind authentication and email verification. |
-| Relationships | A [project](app/Models/Project.php) has many [tasks](app/Models/Task.php). Each task references one project, an assignee, a creator and a last editor. |
-| Lists | [ListQuery](app/Support/ListQuery.php) validates sort fields and filters, breaks ties by ID and keeps filters across pages of ten results. |
-| Dashboard | [DashboardController](app/Http/Controllers/DashboardController.php) calculates personal and team counts in one grouped query. |
-| Browser controls | [Table controls](resources/js/tableControls.js) preserve the current route and reset pagination when a filter changes. |
+## Implementation notes
+
+- [Inventory](app/Http/Controllers/InventoryController.php) starts at zero. Stock changes use whole units, a unique submission ID and a conditional database update. SKU and unit stay fixed. Record a compensating movement with a reference to correct a mistake.
+- [Reports](app/Http/Controllers/ReportController.php) use historical unit cost in integer paisa. The dashboard estimates current on-hand value using current unit cost. Neither figure is a full accounting valuation.
+- New installations default to Asia/Dhaka. Report dates use the configured application timezone. Employee names, codes and item names reflect current records.
+- Files uploaded through projects and tasks use public storage. Use synthetic data for public demonstrations and review storage visibility before handling private documents.
 
 ## Verification
 
-Run these from the repository root after installing dependencies and building the frontend.
-
 | Command | Coverage |
 | --- | --- |
-| `npm test` | Node tests for scoped navigation, sorting, filter removal and keyboard search |
-| `npm run build` | Vite production bundle, including React imports |
-| `php artisan test` | Pest suite covering account flows, projects, task assignment, validation, dashboard totals and file handling |
-| `php artisan test --filter=ProjectWorkflowTest` | Focused project and task regression suite |
+| `npm test` | Table filters, scoped navigation and sorting |
+| `npm run build` | Production Vite bundle |
+| `php artisan test` | Account, project, task and ERP tests with isolated SQLite |
+| `php artisan test --filter=OperationsTest` | Role boundaries, employee records, stock integrity and reporting |
 
-The PHP suite uses a separate in-memory SQLite database. Uploaded images in the file test use a fake disk. CI runs on pushes and pull requests targeting `Develop` and `main`. The JavaScript tests exercise navigation logic without launching a browser.
-
-## Scope and limitations
-
-This is a shared-workspace application. Verified users share project and user-management routes. **My Tasks** is a filtered view, not a project permission boundary. Use fictional data locally. Before a public rollout, define authorization policies for user administration and project access, review dependencies and decide which uploads may be public.
+[CI](.github/workflows/ci.yml) also prepares a disposable pre-ERP database, upgrades it and runs a [Chrome workflow](tests/browser/operations.py) for desktop and mobile widths. Test credentials are generated per run. The browser script is intended for this isolated environment.
 
 ## Project information
 

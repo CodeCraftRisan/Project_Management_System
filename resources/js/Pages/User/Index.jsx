@@ -5,7 +5,7 @@ import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 import { Head, Link, router } from "@inertiajs/react";
 import TableHeading from "@/Components/TableHeading";
 
-export default function Index({ auth, users, queryParams = null, success }) {
+export default function Index({ auth, errors, users, queryParams = null, success }) {
   queryParams = queryParams || {};
   const { searchFieldChanged, onKeyDown, sortChanged } = tableControls(queryParams, router);
 
@@ -37,6 +37,7 @@ export default function Index({ auth, users, queryParams = null, success }) {
 
       <div className="py-12">
         <div className="max-w-7xl mx-auto sm:px-6 lg:px-8">
+          {errors?.account && <p role="alert">{errors.account}</p>}
           {success && (
             <div className="bg-emerald-500 py-2 px-4 text-white rounded mb-4">
               {success}
@@ -123,7 +124,7 @@ export default function Index({ auth, users, queryParams = null, success }) {
                       >
                         <td className="px-3 py-2">{user.id}</td>
                         <th className="px-3 py-2 text-gray-100 text-nowrap">
-                          {user.name}
+                          {user.name} <span className="ml-2 text-xs uppercase">{user.role}</span>
                         </th>
                         <td className="px-3 py-2">{user.email}</td>
                         <td className="px-3 py-2 text-nowrap">

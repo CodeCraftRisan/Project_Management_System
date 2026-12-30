@@ -8,8 +8,8 @@ use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
-    $this->owner = User::factory()->create();
-    $this->member = User::factory()->create();
+    $this->owner = User::factory()->create(['role' => 'admin']);
+    $this->member = User::factory()->create(['role' => 'manager']);
     $this->actingAs($this->owner);
     $this->project = Project::create([
         'name' => 'Office rollout', 'status' => 'pending',

@@ -40,9 +40,12 @@ class UserController extends Controller
     public function store(StoreUserRequest $request)
     {
         $data = $request->validated();
-        $data['email_verified_at'] = time();
+        $user = new User();
+        $user->role = $data['role'] ?? 'employee';
+        unset($data['role']);
+        $data['email_verified_at'] = now();
         $data['password'] = bcrypt($data['password']);
-        User::create($data);
+        $user->fill($data)->save();
 
         return to_route('user.index')
             ->with('success', 'User was created');
@@ -64,6 +67,13 @@ class UserController extends Controller
     public function update(UpdateUserRequest $request, User $user)
     {
         $data = $request->validated();
+        if (isset($data['role'])) {
+            if ($user->is($request->user()) && $data['role'] !== $user->role) {
+                return back()->withErrors(['role' => 'Ask another administrator to change your role.']);
+            }
+            $user->role = $data['role'];
+            unset($data['role']);
+        }
         $password = $data['password'] ?? null;
         if ($password) {
             $data['password'] = bcrypt($password);
@@ -81,6 +91,9 @@ class UserController extends Controller
      */
     public function destroy(User $user)
     {
+        if ($user->is(request()->user()) || $user->role === 'admin' || $user->hasWorkHistory()) {
+            return back()->withErrors(['account' => 'Cannot remove your account, an administrator or a user with work history.']);
+        }
         $name = $user->name;
         $user->delete();
         return to_route('user.index')
