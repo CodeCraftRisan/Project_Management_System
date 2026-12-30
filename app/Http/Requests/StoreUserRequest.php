@@ -23,6 +23,7 @@ class StoreUserRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'role' => ['sometimes', 'required', 'in:employee,manager,admin'],
             "name" => ["required", "string", "max:255"],
             "email" => ["required", "string", "email", "unique:users,email"],
             "password" => [

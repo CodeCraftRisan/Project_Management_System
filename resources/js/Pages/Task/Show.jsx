@@ -1,5 +1,5 @@
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
-import { Head, Link } from "@inertiajs/react";
+import { Head, Link, router } from "@inertiajs/react";
 import {
   TASK_PRIORITY_CLASS_MAP,
   TASK_PRIORITY_TEXT_MAP,
@@ -15,12 +15,17 @@ export default function Show({ auth, task }) {
           <h2 className="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight">
             {`Task "${task.name}"`}
           </h2>
-          <Link
+          {auth.user.operate ? <Link
             href={route("task.edit", task.id)}
             className="bg-emerald-500 py-1 px-3 text-white rounded shadow transition-all hover:bg-emerald-600"
           >
             Edit
-          </Link>
+          </Link> : <select aria-label="Task status" className="rounded-lg text-sm" value={task.status}
+            onChange={e => router.patch(route("task.status", task.id), {status: e.target.value}, {preserveScroll:true})}>
+            <option value="pending">Pending</option>
+            <option value="in_progress">In progress</option>
+            <option value="completed">Completed</option>
+          </select>}
         </div>
       }
     >
@@ -95,12 +100,12 @@ export default function Show({ auth, task }) {
                   <div className="mt-4">
                     <label className="font-bold text-lg">Project</label>
                     <p className="mt-1">
-                      <Link
+                      {auth.user.operate ? <Link
                         href={route("project.show", task.project.id)}
                         className="hover:underline"
                       >
                         {task.project.name}
-                      </Link>
+                      </Link> : task.project.name}
                     </p>
                   </div>
                   <div className="mt-4">

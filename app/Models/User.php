@@ -11,6 +11,16 @@ class User extends Authenticatable implements MustVerifyEmail
 {
     use HasFactory, Notifiable;
 
+    protected $attributes = ['role' => 'employee'];
+
+    public function hasWorkHistory(): bool
+    {
+        return Project::where('created_by', $this->id)->orWhere('updated_by', $this->id)->exists()
+            || Task::where('created_by', $this->id)->orWhere('updated_by', $this->id)
+                ->orWhere('assigned_user_id', $this->id)->exists()
+            || StockMovement::where('user_id', $this->id)->exists();
+    }
+
     /**
      * The attributes that are mass assignable.
      *

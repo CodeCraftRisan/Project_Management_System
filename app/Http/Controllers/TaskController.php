@@ -136,6 +136,14 @@ class TaskController extends Controller
             ->with('success', "Task \"$name\" was deleted");
     }
 
+    public function status(Task $task)
+    {
+        $data = request()->validate(['status' => ['required', 'in:pending,in_progress,completed']]);
+        $task->update(['status' => $data['status'], 'updated_by' => Auth::id()]);
+
+        return back()->with('success', 'Task status updated.');
+    }
+
     public function myTasks()
     {
         return $this->listing(true);

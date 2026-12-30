@@ -25,6 +25,7 @@ class UpdateUserRequest extends FormRequest
     {
         $user = $this->route("user");
         return [
+            'role' => ['sometimes', 'required', 'in:employee,manager,admin'],
             "name" => ["required", "string", "max:255"],
             "email" => [
                 "required",
