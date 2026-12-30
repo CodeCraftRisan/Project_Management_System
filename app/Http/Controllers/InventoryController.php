@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Employee;
 use App\Models\Item;
 use App\Models\StockMovement;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -73,22 +74,35 @@ class InventoryController extends Controller
                 Rule::exists('employees', 'id')->where('active', true)],
         ]);
 
-        DB::transaction(function () use ($data, $item, $request) {
-            $delta = (int) $data['quantity'] * ($data['direction'] === 'in' ? 1 : -1);
-            // Check and change the balance in one write, including on SQLite.
-            $changed = Item::whereKey($item->id)
-                ->whereBetween('quantity', [max(0, -$delta), 10000000 - max(0, $delta)])
-                ->increment('quantity', $delta);
-            if (! $changed) {
-                throw ValidationException::withMessages(['quantity' => $delta < 0
-                    ? 'Not enough stock available.' : 'Balance cannot exceed 10,000,000 units.']);
+        try {
+            DB::transaction(function () use ($data, $item, $request) {
+                $delta = (int) $data['quantity'] * ($data['direction'] === 'in' ? 1 : -1);
+                // Check and change the balance in one write, including on SQLite.
+                $changed = Item::whereKey($item->id)
+                    ->whereBetween('quantity', [max(0, -$delta), 10000000 - max(0, $delta)])
+                    ->increment('quantity', $delta);
+                if (! $changed) {
+                    throw ValidationException::withMessages(['quantity' => $delta < 0
+                        ? 'Not enough stock available.' : 'Balance cannot exceed 10,000,000 units.']);
+                }
+                if (! empty($data['employee_id'])) {
+                    $recipient = Employee::lockForUpdate()->find($data['employee_id']);
+                    if (! $recipient?->active) {
+                        throw ValidationException::withMessages(['employee_id' => 'Choose an active employee.']);
+                    }
+                }
+                $item->refresh();
+                StockMovement::create($data + [
+                    'item_id' => $item->id, 'user_id' => $request->user()->id,
+                    'balance' => $item->quantity, 'cost_paisa' => $item->cost_paisa,
+                ]);
+            }, 3);
+        } catch (UniqueConstraintViolationException $e) {
+            if (! StockMovement::where('request_id', $data['request_id'])->exists()) {
+                throw $e;
             }
-            $item->refresh();
-            StockMovement::create($data + [
-                'item_id' => $item->id, 'user_id' => $request->user()->id,
-                'balance' => $item->quantity, 'cost_paisa' => $item->cost_paisa,
-            ]);
-        }, 3);
+            throw ValidationException::withMessages(['request_id' => 'Movement already recorded.']);
+        }
 
         return back()->with('success', 'Stock movement recorded.');
     }

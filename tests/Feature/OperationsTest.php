@@ -143,3 +143,32 @@ it('matches date and direction filters between the report and safe CSV export', 
     expect($csv)->toContain("'=DEMO")->toContain('101.00')->not->toContain('OLD')->not->toContain('NEW');
     $this->getJson('/reports?from=2026-03-01&to=2026-01-01')->assertUnprocessable();
 });
+
+it('exports current roster, stock and project summaries separately from ledger filters', function () {
+    Employee::create($this->person);
+    ($this->move)('in', 3);
+    $project = Project::create(['name'=>'Office setup', 'status'=>'pending',
+        'created_by'=>$this->manager->id, 'updated_by'=>$this->manager->id]);
+    $project->tasks()->create(['name'=>'Install','status'=>'completed','priority'=>'low',
+        'created_by'=>$this->manager->id,'updated_by'=>$this->manager->id,'assigned_user_id'=>$this->staff->id]);
+    foreach (['employees'=>'HR-09', 'inventory'=>'151.50', 'projects'=>',1,1'] as $sheet => $needle) {
+        $response = $this->get('/reports/export?sheet='.$sheet.'&direction=out');
+        expect($response->assertDownload($sheet.'.csv')->streamedContent())->toContain($needle);
+    }
+    $this->getJson('/reports/export?sheet=other')->assertUnprocessable();
+});
+
+it('permits admins to create a verified manager account', function () {
+    $this->actingAs($this->admin)->post(route('user.store'), [
+        'name'=>'Demo Manager', 'email'=>'manager@example.test', 'role'=>'manager',
+        'password'=>'Example!1234', 'password_confirmation'=>'Example!1234',
+    ])->assertSessionHasNoErrors();
+    $user = User::whereEmail('manager@example.test')->firstOrFail();
+    expect($user->role)->toBe('manager')->and($user->hasVerifiedEmail())->toBeTrue();
+    $this->actingAs($user)->get('/inventory')->assertOk();
+});
+
+it('blocks a manager from changing login roles via profile updates', function () {
+    $this->patch('/profile', ['name'=>$this->manager->name, 'email'=>$this->manager->email, 'role'=>'admin']);
+    expect($this->manager->fresh()->role)->toBe('manager');
+});
