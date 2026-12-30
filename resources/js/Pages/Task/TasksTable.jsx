@@ -13,7 +13,7 @@ export default function TasksTable({
   hideProjectColumn = false,
 }) {
   queryParams = queryParams || {};
-  const { searchFieldChanged, onKeyPress, sortChanged } = tableControls(queryParams);
+  const { searchFieldChanged, onKeyDown, sortChanged } = tableControls(queryParams, router);
 
   const deleteTask = (task) => {
     if (!window.confirm("Are you sure you want to delete the task?")) {
@@ -95,7 +95,7 @@ export default function TasksTable({
                   defaultValue={queryParams.name}
                   placeholder="Task Name"
                   onBlur={(e) => searchFieldChanged("name", e.target.value)}
-                  onKeyDown={(e) => onKeyPress("name", e)}
+                  onKeyDown={(e) => onKeyDown("name", e)}
                 />
               </th>
               <th className="px-3 py-3">

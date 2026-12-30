@@ -1,11 +1,12 @@
-import { router } from "@inertiajs/react";
-
-export function tableControls(query) {
+export function tableControls(query, router, path = window.location.pathname) {
   // The task table also appears on My Tasks and individual project pages.
   const visit = (changes) => {
     const params = { ...query, ...changes };
     delete params.page;
-    router.get(window.location.pathname, params);
+    for (const key of Object.keys(params)) {
+      if (params[key] === undefined) delete params[key];
+    }
+    router.get(path, params);
   };
 
   const searchFieldChanged = (name, value) => {
@@ -14,7 +15,7 @@ export function tableControls(query) {
 
   return {
     searchFieldChanged,
-    onKeyPress(name, event) {
+    onKeyDown(name, event) {
       if (event.key === "Enter") searchFieldChanged(name, event.target.value);
     },
     sortChanged(name) {

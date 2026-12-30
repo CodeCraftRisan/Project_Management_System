@@ -129,3 +129,23 @@ it('deletes only the uploaded task image and preserves sibling files', function 
     $this->delete(route('task.destroy', $task))->assertRedirect(route('task.index'));
     Storage::disk('public')->assertMissing($task->image_path)->assertExists($sibling);
 });
+
+it('redirects unverified accounts before showing team tasks', function () {
+    $this->actingAs(User::factory()->unverified()->create())
+        ->get(route('task.index'))->assertRedirect(route('verification.notice'));
+});
+
+it('allows an empty project to be renamed and deleted', function () {
+    $this->put(route('project.update', $this->project), [
+        'name' => 'Revised rollout', 'status' => 'in_progress',
+    ])->assertRedirect(route('project.index'));
+    $this->assertDatabaseHas('projects', ['id' => $this->project->id, 'name' => 'Revised rollout']);
+    $this->delete(route('project.destroy', $this->project))->assertRedirect(route('project.index'));
+    $this->assertDatabaseMissing('projects', ['id' => $this->project->id]);
+});
+
+it('filters users by email and preserves a valid user-specific sort', function () {
+    $this->get(route('user.index', ['email' => $this->member->email, 'sort_field' => 'email']))
+        ->assertInertia(fn (Assert $page) => $page->component('User/Index')
+            ->has('users.data', 1)->where('users.data.0.id', $this->member->id));
+});

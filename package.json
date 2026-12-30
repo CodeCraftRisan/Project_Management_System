@@ -1,9 +1,11 @@
 {
+    "name": "project-management-system",
     "private": true,
     "type": "module",
     "scripts": {
         "build": "vite build",
-        "dev": "vite"
+        "dev": "vite",
+        "test": "node --test tests/js/tableControls.test.mjs"
     },
     "devDependencies": {
         "@headlessui/react": "^2.0.0",

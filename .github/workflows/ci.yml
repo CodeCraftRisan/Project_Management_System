@@ -31,5 +31,6 @@ jobs:
       - run: composer install --prefer-dist --no-progress --no-interaction --optimize-autoloader
       - run: php artisan key:generate
       - run: npm ci
+      - run: npm test
       - run: npm run build
       - run: php artisan test

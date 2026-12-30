@@ -12,7 +12,7 @@ import TableHeading from "@/Components/TableHeading";
 
 export default function Index({ auth, projects, errors, queryParams = null, success }) {
   queryParams = queryParams || {};
-  const { searchFieldChanged, onKeyPress, sortChanged } = tableControls(queryParams);
+  const { searchFieldChanged, onKeyDown, sortChanged } = tableControls(queryParams, router);
 
   const deleteProject = (project) => {
     if (!window.confirm("Are you sure you want to delete the project?")) {
@@ -43,7 +43,7 @@ export default function Index({ auth, projects, errors, queryParams = null, succ
       <div className="py-12">
         <div className="max-w-7xl mx-auto sm:px-6 lg:px-8">
           {errors?.project && <p role="alert" className="mb-4 text-red-600">{errors.project}</p>}
-              {success && (
+          {success && (
             <div className="bg-emerald-500 py-2 px-4 text-white rounded mb-4">
               {success}
             </div>
@@ -114,7 +114,7 @@ export default function Index({ auth, projects, errors, queryParams = null, succ
                           onBlur={(e) =>
                             searchFieldChanged("name", e.target.value)
                           }
-                          onKeyDown={(e) => onKeyPress("name", e)}
+                          onKeyDown={(e) => onKeyDown("name", e)}
                         />
                       </th>
                       <th className="px-3 py-3">

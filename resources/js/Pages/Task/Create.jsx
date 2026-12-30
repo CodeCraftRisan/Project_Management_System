@@ -7,10 +7,13 @@ import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 import { Head, Link, useForm } from "@inertiajs/react";
 
 export default function Create({ auth, projects, users }) {
-  const { data, setData, post, errors, reset } = useForm({
+  const { data, setData, post, errors } = useForm({
     image: "",
     name: "",
     status: "",
+    project_id: "",
+    priority: "",
+    assigned_user_id: "",
     description: "",
     due_date: "",
   });
@@ -46,6 +49,7 @@ export default function Create({ auth, projects, users }) {
 
                 <SelectInput
                   name="project_id"
+                  value={data.project_id}
                   id="task_project_id"
                   className="mt-1 block w-full"
                   onChange={(e) => setData("project_id", e.target.value)}
@@ -121,6 +125,7 @@ export default function Create({ auth, projects, users }) {
 
                 <SelectInput
                   name="status"
+                  value={data.status}
                   id="task_status"
                   className="mt-1 block w-full"
                   onChange={(e) => setData("status", e.target.value)}
@@ -131,7 +136,7 @@ export default function Create({ auth, projects, users }) {
                   <option value="completed">Completed</option>
                 </SelectInput>
 
-                <InputError message={errors.task_status} className="mt-2" />
+                <InputError message={errors.status} className="mt-2" />
               </div>
 
               <div className="mt-4">
@@ -139,6 +144,7 @@ export default function Create({ auth, projects, users }) {
 
                 <SelectInput
                   name="priority"
+                  value={data.priority}
                   id="task_priority"
                   className="mt-1 block w-full"
                   onChange={(e) => setData("priority", e.target.value)}
@@ -160,6 +166,7 @@ export default function Create({ auth, projects, users }) {
 
                 <SelectInput
                   name="assigned_user_id"
+                  value={data.assigned_user_id}
                   id="task_assigned_user"
                   className="mt-1 block w-full"
                   onChange={(e) => setData("assigned_user_id", e.target.value)}

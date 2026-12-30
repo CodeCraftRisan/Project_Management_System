@@ -7,7 +7,7 @@ import TableHeading from "@/Components/TableHeading";
 
 export default function Index({ auth, users, queryParams = null, success }) {
   queryParams = queryParams || {};
-  const { searchFieldChanged, onKeyPress, sortChanged } = tableControls(queryParams);
+  const { searchFieldChanged, onKeyDown, sortChanged } = tableControls(queryParams, router);
 
   const deleteUser = (user) => {
     if (!window.confirm("Are you sure you want to delete the user?")) {
@@ -97,7 +97,7 @@ export default function Index({ auth, users, queryParams = null, success }) {
                           onBlur={(e) =>
                             searchFieldChanged("name", e.target.value)
                           }
-                          onKeyDown={(e) => onKeyPress("name", e)}
+                          onKeyDown={(e) => onKeyDown("name", e)}
                         />
                       </th>
                       <th className="px-3 py-3">
@@ -108,7 +108,7 @@ export default function Index({ auth, users, queryParams = null, success }) {
                           onBlur={(e) =>
                             searchFieldChanged("email", e.target.value)
                           }
-                          onKeyDown={(e) => onKeyPress("email", e)}
+                          onKeyDown={(e) => onKeyDown("email", e)}
                         />
                       </th>
                       <th className="px-3 py-3"></th>

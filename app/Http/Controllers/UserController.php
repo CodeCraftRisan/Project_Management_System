@@ -2,12 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Support\ListQuery;
-
-use App\Http\Resources\UserCrudResource;
-use App\Models\User;
 use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateUserRequest;
+use App\Http\Resources\UserCrudResource;
+use App\Models\User;
+use App\Support\ListQuery;
 
 class UserController extends Controller
 {
