@@ -24,11 +24,11 @@ class TaskResource extends JsonResource
             'name' => $this->name,
             'description' => $this->description,
             'created_at' => (new Carbon($this->created_at))->format('Y-m-d'),
-            'due_date' => (new Carbon($this->due_date))->format('Y-m-d'),
+            'due_date' => $this->due_date ? Carbon::parse($this->due_date)->toDateString() : null,
             'status' => $this->status,
             'priority' => $this->priority,
             'image_path' => $this->image_path && !(str_starts_with($this->image_path, 'http')) ?
-                Storage::url($this->image_path) : '',
+                Storage::disk('public')->url($this->image_path) : $this->image_path,
             'project_id' => $this->project_id,
             'project' => new ProjectResource($this->project),
             'assigned_user_id' => $this->assigned_user_id,

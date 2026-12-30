@@ -6,8 +6,8 @@ import TextInput from "@/Components/TextInput";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 import { Head, Link, useForm } from "@inertiajs/react";
 
-export default function Create({ auth, task, projects, users }) {
-  const { data, setData, post, errors, reset } = useForm({
+export default function Edit({ auth, task, projects, users }) {
+  const { data, setData, post, errors } = useForm({
     image: "",
     name: task.name || "",
     status: task.status || "",
@@ -142,7 +142,7 @@ export default function Create({ auth, task, projects, users }) {
                   <option value="completed">Completed</option>
                 </SelectInput>
 
-                <InputError message={errors.task_status} className="mt-2" />
+                <InputError message={errors.status} className="mt-2" />
               </div>
 
               <div className="mt-4">

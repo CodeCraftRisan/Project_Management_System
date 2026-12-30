@@ -1,3 +1,4 @@
+import { tableControls } from "@/tableControls";
 import Pagination from "@/Components/Pagination";
 import TextInput from "@/Components/TextInput";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
@@ -6,35 +7,7 @@ import TableHeading from "@/Components/TableHeading";
 
 export default function Index({ auth, users, queryParams = null, success }) {
   queryParams = queryParams || {};
-  const searchFieldChanged = (name, value) => {
-    if (value) {
-      queryParams[name] = value;
-    } else {
-      delete queryParams[name];
-    }
-
-    router.get(route("user.index"), queryParams);
-  };
-
-  const onKeyPress = (name, e) => {
-    if (e.key !== "Enter") return;
-
-    searchFieldChanged(name, e.target.value);
-  };
-
-  const sortChanged = (name) => {
-    if (name === queryParams.sort_field) {
-      if (queryParams.sort_direction === "asc") {
-        queryParams.sort_direction = "desc";
-      } else {
-        queryParams.sort_direction = "asc";
-      }
-    } else {
-      queryParams.sort_field = name;
-      queryParams.sort_direction = "asc";
-    }
-    router.get(route("user.index"), queryParams);
-  };
+  const { searchFieldChanged, onKeyDown, sortChanged } = tableControls(queryParams, router);
 
   const deleteUser = (user) => {
     if (!window.confirm("Are you sure you want to delete the user?")) {
@@ -124,7 +97,7 @@ export default function Index({ auth, users, queryParams = null, success }) {
                           onBlur={(e) =>
                             searchFieldChanged("name", e.target.value)
                           }
-                          onKeyPress={(e) => onKeyPress("name", e)}
+                          onKeyDown={(e) => onKeyDown("name", e)}
                         />
                       </th>
                       <th className="px-3 py-3">
@@ -135,7 +108,7 @@ export default function Index({ auth, users, queryParams = null, success }) {
                           onBlur={(e) =>
                             searchFieldChanged("email", e.target.value)
                           }
-                          onKeyPress={(e) => onKeyPress("email", e)}
+                          onKeyDown={(e) => onKeyDown("email", e)}
                         />
                       </th>
                       <th className="px-3 py-3"></th>

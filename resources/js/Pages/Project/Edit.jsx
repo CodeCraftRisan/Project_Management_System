@@ -6,8 +6,8 @@ import TextInput from "@/Components/TextInput";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 import { Head, Link, useForm } from "@inertiajs/react";
 
-export default function Create({ auth, project }) {
-  const { data, setData, post, errors, reset } = useForm({
+export default function Edit({ auth, project }) {
+  const { data, setData, post, errors } = useForm({
     image: "",
     name: project.name || "",
     status: project.status || "",
@@ -106,53 +106,6 @@ export default function Create({ auth, project }) {
                   className="mt-1 block w-full"
                   onChange={(e) => setData("due_date", e.target.value)}
                 />
-<InputError message={errors.image} className="mt-2" />
-              </div>
-              <div className="mt-4">
-                <InputLabel htmlFor="project_name" value="Project Name" />
-
-                <TextInput
-                  id="project_name"
-                  type="text"
-                  name="name"
-                  value={data.name}
-                  className="mt-1 block w-full"
-                  isFocused={true}
-                  onChange={(e) => setData("name", e.target.value)}
-                />
-
-                <InputError message={errors.name} className="mt-2" />
-              </div>
-              <div className="mt-4">
-                <InputLabel
-                  htmlFor="project_description"
-                  value="Project Description"
-                />
-
-                <TextAreaInput
-                  id="project_description"
-                  name="description"
-                  value={data.description}
-                  className="mt-1 block w-full"
-                  onChange={(e) => setData("description", e.target.value)}
-                />
-
-                <InputError message={errors.description} className="mt-2" />
-              </div>
-              <div className="mt-4">
-                <InputLabel
-                  htmlFor="project_due_date"
-                  value="Project Deadline"
-                />
-
-                <TextInput
-                  id="project_due_date"
-                  type="date"
-                  name="due_date"
-                  value={data.due_date}
-                  className="mt-1 block w-full"
-                  onChange={(e) => setData("due_date", e.target.value)}
-                />
 
                 <InputError message={errors.due_date} className="mt-2" />
               </div>
@@ -162,6 +115,7 @@ export default function Create({ auth, project }) {
                 <SelectInput
                   name="status"
                   id="project_status"
+                  value={data.status}
                   className="mt-1 block w-full"
                   onChange={(e) => setData("status", e.target.value)}
                 >
@@ -171,7 +125,7 @@ export default function Create({ auth, project }) {
                   <option value="completed">Completed</option>
                 </SelectInput>
 
-                <InputError message={errors.project_status} className="mt-2" />
+                <InputError message={errors.status} className="mt-2" />
               </div>
               <div className="mt-4 text-right">
                 <Link
@@ -191,4 +145,3 @@ export default function Create({ auth, project }) {
     </AuthenticatedLayout>
   );
 }
-              

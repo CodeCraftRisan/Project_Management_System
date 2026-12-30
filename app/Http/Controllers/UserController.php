@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Resources\UserCrudResource;
-use App\Models\User;
 use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateUserRequest;
+use App\Http\Resources\UserCrudResource;
+use App\Models\User;
+use App\Support\ListQuery;
 
 class UserController extends Controller
 {
@@ -16,19 +17,7 @@ class UserController extends Controller
     {
         $query = User::query();
 
-        $sortField = request("sort_field", 'created_at');
-        $sortDirection = request("sort_direction", "desc");
-
-        if (request("name")) {
-            $query->where("name", "like", "%" . request("name") . "%");
-        }
-        if (request("email")) {
-            $query->where("email", "like", "%" . request("email") . "%");
-        }
-
-        $users = $query->orderBy($sortField, $sortDirection)
-            ->paginate(10)
-            ->onEachSide(1);
+        $users = ListQuery::paginate($query, users: true);
 
         return inertia("User/Index", [
             "users" => UserCrudResource::collection($users),
@@ -57,14 +46,6 @@ class UserController extends Controller
 
         return to_route('user.index')
             ->with('success', 'User was created');
-    }
-
-    /**
-     * Display the specified resource.
-     */
-    public function show(User $user)
-    {
-        //
     }
 
     /**

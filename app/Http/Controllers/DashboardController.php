@@ -8,52 +8,31 @@ use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $user = \Illuminate\Support\Facades\Auth::user();
-        $totalPendingTasks = Task::query()
-            ->where('status', 'pending')
-            ->count();
-        $myPendingTasks = Task::query()
-            ->where('status', 'pending')
-            ->where('assigned_user_id', $user->id)
-            ->count();
+        $userId = $request->user()->id;
+        $counts = Task::query()
+            ->select('status')
+            ->selectRaw('COUNT(*) AS total, SUM(CASE WHEN assigned_user_id = ? THEN 1 ELSE 0 END) AS mine', [$userId])
+            ->groupBy('status')
+            ->get()
+            ->keyBy('status');
 
+        $props = [];
+        foreach (['pending' => 'Pending', 'in_progress' => 'Progress', 'completed' => 'Completed'] as $status => $label) {
+            $props["total{$label}Tasks"] = (int) ($counts[$status]->total ?? 0);
+            $props["my{$label}Tasks"] = (int) ($counts[$status]->mine ?? 0);
+        }
 
-        $totalProgressTasks = Task::query()
-            ->where('status', 'in_progress')
-            ->count();
-        $myProgressTasks = Task::query()
-            ->where('status', 'in_progress')
-            ->where('assigned_user_id', $user->id)
-            ->count();
-
-
-        $totalCompletedTasks = Task::query()
-            ->where('status', 'completed')
-            ->count();
-        $myCompletedTasks = Task::query()
-            ->where('status', 'completed')
-            ->where('assigned_user_id', $user->id)
-            ->count();
-
-        $activeTasks = Task::query()
-            ->whereIn('status', ['pending', 'in_progress'])
-            ->where('assigned_user_id', $user->id)
-            ->limit(10)
-            ->get();
-        $activeTasks = TaskResource::collection($activeTasks);
-        return inertia(
-            'Dashboard',
-            compact(
-                'totalPendingTasks',
-                'myPendingTasks',
-                'totalProgressTasks',
-                'myProgressTasks',
-                'totalCompletedTasks',
-                'myCompletedTasks',
-                'activeTasks'
-            )
+        $props['activeTasks'] = TaskResource::collection(
+            Task::with(Task::LIST_RELATIONS)
+                ->whereIn('status', ['pending', 'in_progress'])
+                ->where('assigned_user_id', $userId)
+                ->latest('id')
+                ->limit(10)
+                ->get()
         );
+
+        return inertia('Dashboard', $props);
     }
 }
