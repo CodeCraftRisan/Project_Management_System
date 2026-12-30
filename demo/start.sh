@@ -3,7 +3,7 @@ set -eu
 export APP_ENV=production APP_DEBUG=false APP_NAME="Meridian ERP" LOG_CHANNEL=stderr
 export APP_URL="${RENDER_EXTERNAL_URL:-http://localhost:8080}"
 export APP_KEY="base64:$(php -r 'echo base64_encode(random_bytes(32));')"
-export DB_CONNECTION=sqlite DB_DATABASE=/tmp/meridian-template.sqlite DB_URL=''
+export DB_CONNECTION=sqlite DB_DATABASE=/tmp/meridian-template.sqlite
 export CACHE_STORE=file SESSION_DRIVER=file SESSION_LIFETIME=60 MAIL_MAILER=array QUEUE_CONNECTION=sync
 export SESSION_SECURE_COOKIE=false
 case "$APP_URL" in https://*) export SESSION_SECURE_COOKIE=true;; esac

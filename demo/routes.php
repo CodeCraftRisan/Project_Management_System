@@ -20,7 +20,10 @@ final class VisitorDatabase
         $key = $session->get('visitor');
         $file = '/tmp/meridian-visitors/'.$key.'.sqlite';
         if (!$key || !is_file($file)) {
-            if ($key) { $session->invalidate(); return redirect("/demo"); }
+            if ($key) {
+                $session->invalidate();
+                return redirect("/demo");
+            }
             if (!$request->is('demo')) {
                 return redirect('/demo');
             }
