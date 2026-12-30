@@ -6,7 +6,19 @@ A single-organization operations workspace for projects, staff records and inven
 
 **Laravel 11 · Inertia.js · React 18 · Tailwind CSS · SQLite · Pest · Playwright**
 
-[Setup](#local-setup) · [Access](#roles-and-access) · [Walkthrough](#try-an-office-rollout) · [Tests](#verification)
+**[Launch live demo ↗](https://meridian-erp-risan.onrender.com/demo)** · [Setup](#local-setup) · [Access](#roles-and-access) · [Walkthrough](#try-an-office-rollout) · [Tests](#verification)
+
+## Explore the live demo
+
+[Open the Dhaka office rollout](https://meridian-erp-risan.onrender.com/demo) and select **Admin** for all modules, **Manager** for team operations, or **Employee** for personal assignments. No registration or password required. The free server may take about a minute to wake up.
+
+1. Open **Inventory** as Admin. Receive stock for the webcam, then issue a unit to a technician.
+2. Open **Reports** to trace the movement and download the ledger as CSV.
+3. Use **Switch role** to compare the same workspace as Manager or Employee. Sign out to reset it.
+
+Each browser receives a separate copy of fictional data. Sessions expire after an hour of inactivity or a service restart. Use sample details only. File uploads and changes to the three preset identities are disabled. To try role assignment, create a fictional account under **Accounts**.
+
+The root Dockerfile runs this disposable demo only. Never attach an existing database. The local setup below uses standard sign-in.
 
 ## Roles and access
 
