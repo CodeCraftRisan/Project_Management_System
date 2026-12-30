@@ -52,3 +52,20 @@ jobs:
           trap 'kill $!' EXIT
           curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8000/login >/dev/null
           "$RUNNER_TEMP/browser/bin/python" tests/browser/operations.py
+
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: docker build -t meridian-demo .
+      - name: Exercise disposable visitor workspaces
+        run: |
+          docker run -d --name demo -p 127.0.0.1:8080:80 meridian-demo
+          trap 'docker logs demo' EXIT
+          curl --retry 20 --retry-all-errors --retry-delay 1 -fsS http://localhost:8080/up >/dev/null
+          python3 -m venv "$RUNNER_TEMP/demo"
+          "$RUNNER_TEMP/demo/bin/pip" install --quiet playwright==1.55.0
+          "$RUNNER_TEMP/demo/bin/python" tests/browser/demo.py

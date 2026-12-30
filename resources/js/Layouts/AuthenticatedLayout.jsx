@@ -18,6 +18,7 @@ export default function AuthenticatedLayout({ header, children }) {
   const {
     auth: { user },
     flash,
+    demo,
   } = usePage().props;
   const links = [
     ["dashboard", "Overview", Squares2X2Icon, true],
@@ -77,6 +78,7 @@ export default function AuthenticatedLayout({ header, children }) {
         </div>
       </aside>
       <main className="content">
+        {demo && <div className="notice">Demo · Fictional data only · <a href="/demo"><u>Switch role</u></a> · Sign out to reset</div>}
         {header && <header>{header}</header>}
         {flash?.success && (
           <div role="status" className="notice">
