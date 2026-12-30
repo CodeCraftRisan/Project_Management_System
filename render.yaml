@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: meridian-erp-risan
+    runtime: docker
+    plan: free
+    branch: Develop
+    region: singapore
+    healthCheckPath: /up
+    autoDeployTrigger: "off"
