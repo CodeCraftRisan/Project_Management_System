@@ -9,6 +9,10 @@ class Task extends Model
 {
     use HasFactory;
 
+    public const LIST_RELATIONS = [
+        'project.createdBy', 'project.updatedBy', 'assignedUser', 'createdBy', 'updatedBy',
+    ];
+
     protected $fillable = [
         'name',
         'description',

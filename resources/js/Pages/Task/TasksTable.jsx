@@ -1,3 +1,4 @@
+import { tableControls } from "@/tableControls";
 import Pagination from "@/Components/Pagination";
 import SelectInput from "@/Components/SelectInput";
 import TextInput from "@/Components/TextInput";
@@ -12,35 +13,7 @@ export default function TasksTable({
   hideProjectColumn = false,
 }) {
   queryParams = queryParams || {};
-  const searchFieldChanged = (name, value) => {
-    if (value) {
-      queryParams[name] = value;
-    } else {
-      delete queryParams[name];
-    }
-
-    router.get(route("task.index"), queryParams);
-  };
-
-  const onKeyPress = (name, e) => {
-    if (e.key !== "Enter") return;
-
-    searchFieldChanged(name, e.target.value);
-  };
-
-  const sortChanged = (name) => {
-    if (name === queryParams.sort_field) {
-      if (queryParams.sort_direction === "asc") {
-        queryParams.sort_direction = "desc";
-      } else {
-        queryParams.sort_direction = "asc";
-      }
-    } else {
-      queryParams.sort_field = name;
-      queryParams.sort_direction = "asc";
-    }
-    router.get(route("task.index"), queryParams);
-  };
+  const { searchFieldChanged, onKeyPress, sortChanged } = tableControls(queryParams);
 
   const deleteTask = (task) => {
     if (!window.confirm("Are you sure you want to delete the task?")) {
@@ -122,7 +95,7 @@ export default function TasksTable({
                   defaultValue={queryParams.name}
                   placeholder="Task Name"
                   onBlur={(e) => searchFieldChanged("name", e.target.value)}
-                  onKeyPress={(e) => onKeyPress("name", e)}
+                  onKeyDown={(e) => onKeyPress("name", e)}
                 />
               </th>
               <th className="px-3 py-3">

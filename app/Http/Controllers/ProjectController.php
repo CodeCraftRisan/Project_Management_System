@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\ListQuery;
 use App\Http\Resources\ProjectResource;
 use App\Http\Resources\TaskResource;
 use App\Models\Project;
+use App\Models\Task;
 use App\Http\Requests\StoreProjectRequest;
 use App\Http\Requests\UpdateProjectRequest;
 use Illuminate\Support\Facades\Auth;
@@ -18,21 +20,9 @@ class ProjectController extends Controller
      */
     public function index()
     {
-        $query = Project::query();
+        $query = Project::with(['createdBy', 'updatedBy']);
 
-        $sortField = request("sort_field", 'created_at');
-        $sortDirection = request("sort_direction", "desc");
-
-        if (request("name")) {
-            $query->where("name", "like", "%" . request("name") . "%");
-        }
-        if (request("status")) {
-            $query->where("status", request("status"));
-        }
-
-        $projects = $query->orderBy($sortField, $sortDirection)
-            ->paginate(10)
-            ->onEachSide(1);
+        $projects = ListQuery::paginate($query);
 
         return inertia("Project/Index", [
             "projects" => ProjectResource::collection($projects),
@@ -55,14 +45,12 @@ class ProjectController extends Controller
     public function store(StoreProjectRequest $request)
     {
         $data = $request->validated();
-        /** @var $image \Illuminate\Http\UploadedFile */
-        $image = $data['image'] ?? null;
+        $image = $request->file('image');
+        unset($data['image']);
         $data['created_by'] = Auth::id();
         $data['updated_by'] = Auth::id();
         if ($image) {
-            if ($image instanceof \Illuminate\Http\UploadedFile) {
-                $data['image_path'] = $image->store('project/' . Str::random(), 'public');
-            }
+            $data['image_path'] = $image->store('project/' . Str::random(), 'public');
         }
         Project::create($data);
 
@@ -75,21 +63,9 @@ class ProjectController extends Controller
      */
     public function show(Project $project)
     {
-        $query = $project->tasks();
+        $query = $project->tasks()->getQuery()->with(Task::LIST_RELATIONS);
 
-        $sortField = request("sort_field", 'created_at');
-        $sortDirection = request("sort_direction", "desc");
-
-        if (request("name")) {
-            $query->where("name", "like", "%" . request("name") . "%");
-        }
-        if (request("status")) {
-            $query->where("status", request("status"));
-        }
-
-        $tasks = $query->orderBy($sortField, $sortDirection)
-            ->paginate(10)
-            ->onEachSide(1);
+        $tasks = ListQuery::paginate($query);
         return inertia('Project/Show', [
             'project' => new ProjectResource($project),
             "tasks" => TaskResource::collection($tasks),
@@ -114,15 +90,17 @@ class ProjectController extends Controller
     public function update(UpdateProjectRequest $request, Project $project)
     {
         $data = $request->validated();
-        $image = $data['image'] ?? null;
+        $image = $request->file('image');
+        unset($data['image']);
         $data['updated_by'] = Auth::id();
+        $previous = $project->image_path;
         if ($image) {
-            if ($project->image_path) {
-                Storage::disk('public')->deleteDirectory(dirname($project->image_path));
-            }
-            $data['image_path'] = $image->store('project/' . Str::random(), 'public');
+            $data['image_path'] = $image->store('project/'.Str::random(), 'public');
         }
         $project->update($data);
+        if ($image && $previous && str_starts_with($previous, 'project/')) {
+            Storage::disk('public')->delete($previous);
+        }
 
         return to_route('project.index')
             ->with('success', "Project \"$project->name\" was updated");
@@ -133,10 +111,14 @@ class ProjectController extends Controller
      */
     public function destroy(Project $project)
     {
+        if ($project->tasks()->exists()) {
+            return back()->withErrors(['project' => 'Move or delete the tasks before deleting this project.']);
+        }
+
         $name = $project->name;
         $project->delete();
-        if ($project->image_path) {
-            Storage::disk('public')->deleteDirectory(dirname($project->image_path));
+        if (str_starts_with((string) $project->image_path, 'project/')) {
+            Storage::disk('public')->delete($project->image_path);
         }
         return to_route('project.index')
             ->with('success', "Project \"$name\" was deleted");

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\ListQuery;
 use App\Http\Resources\ProjectResource;
 use App\Http\Resources\TaskResource;
 use App\Http\Resources\UserResource;
@@ -21,23 +22,20 @@ class TaskController extends Controller
      */
     public function index()
     {
-        $query = Task::query();
+        return $this->listing(false);
+    }
 
-        $sortField = request("sort_field", 'created_at');
-        $sortDirection = request("sort_direction", "desc");
-
-        if (request("name")) {
-            $query->where("name", "like", "%" . request("name") . "%");
-        }
-        if (request("status")) {
-            $query->where("status", request("status"));
+    private function listing(bool $mine)
+    {
+        $query = Task::query()->with(Task::LIST_RELATIONS);
+        if ($mine) {
+            $query->where('assigned_user_id', Auth::id());
         }
 
-        $tasks = $query->orderBy($sortField, $sortDirection)
-            ->paginate(10)
-            ->onEachSide(1);
+        $tasks = ListQuery::paginate($query);
 
         return inertia("Task/Index", [
+            'mine' => $mine,
             "tasks" => TaskResource::collection($tasks),
             'queryParams' => request()->query() ?: null,
             'success' => session('success'),
@@ -49,7 +47,7 @@ class TaskController extends Controller
      */
     public function create()
     {
-        $projects = Project::query()->orderBy('name', 'asc')->get();
+        $projects = Project::with(['createdBy', 'updatedBy'])->orderBy('name')->get();
         $users = User::query()->orderBy('name', 'asc')->get();
 
         return inertia("Task/Create", [
@@ -64,14 +62,12 @@ class TaskController extends Controller
     public function store(StoreTaskRequest $request)
     {
         $data = $request->validated();
-        /** @var $image \Illuminate\Http\UploadedFile */
-        $image = $data['image'] ?? null;
+        $image = $request->file('image');
+        unset($data['image']);
         $data['created_by'] = Auth::id();
         $data['updated_by'] = Auth::id();
         if ($image) {
-            if ($image instanceof \Illuminate\Http\UploadedFile) {
-                $data['image_path'] = $image->store('task/' . Str::random(), 'public');
-            }
+            $data['image_path'] = $image->store('task/' . Str::random(), 'public');
         }
         Task::create($data);
 
@@ -94,7 +90,7 @@ class TaskController extends Controller
      */
     public function edit(Task $task)
     {
-        $projects = Project::query()->orderBy('name', 'asc')->get();
+        $projects = Project::with(['createdBy', 'updatedBy'])->orderBy('name')->get();
         $users = User::query()->orderBy('name', 'asc')->get();
 
         return inertia("Task/Edit", [
@@ -110,15 +106,17 @@ class TaskController extends Controller
     public function update(UpdateTaskRequest $request, Task $task)
     {
         $data = $request->validated();
-        $image = $data['image'] ?? null;
+        $image = $request->file('image');
+        unset($data['image']);
         $data['updated_by'] = Auth::id();
+        $previous = $task->image_path;
         if ($image) {
-            if ($task->image_path) {
-                Storage::disk('public')->deleteDirectory(dirname($task->image_path));
-            }
-            $data['image_path'] = $image->store('task/' . Str::random(), 'public');
+            $data['image_path'] = $image->store('task/'.Str::random(), 'public');
         }
         $task->update($data);
+        if ($image && $previous && str_starts_with($previous, 'task/')) {
+            Storage::disk('public')->delete($previous);
+        }
 
         return to_route('task.index')
             ->with('success', "Task \"$task->name\" was updated");
@@ -131,8 +129,8 @@ class TaskController extends Controller
     {
         $name = $task->name;
         $task->delete();
-        if ($task->image_path) {
-            Storage::disk('public')->deleteDirectory(dirname($task->image_path));
+        if (str_starts_with((string) $task->image_path, 'task/')) {
+            Storage::disk('public')->delete($task->image_path);
         }
         return to_route('task.index')
             ->with('success', "Task \"$name\" was deleted");
@@ -140,27 +138,6 @@ class TaskController extends Controller
 
     public function myTasks()
     {
-        $user = Auth::user();
-        $query = Task::query()->where('assigned_user_id', $user->id);
-
-        $sortField = request("sort_field", 'created_at');
-        $sortDirection = request("sort_direction", "desc");
-
-        if (request("name")) {
-            $query->where("name", "like", "%" . request("name") . "%");
-        }
-        if (request("status")) {
-            $query->where("status", request("status"));
-        }
-
-        $tasks = $query->orderBy($sortField, $sortDirection)
-            ->paginate(10)
-            ->onEachSide(1);
-
-        return inertia("Task/Index", [
-            "tasks" => TaskResource::collection($tasks),
-            'queryParams' => request()->query() ?: null,
-            'success' => session('success'),
-        ]);
+        return $this->listing(true);
     }
 }

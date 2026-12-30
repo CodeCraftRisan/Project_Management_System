@@ -1,3 +1,4 @@
+import { tableControls } from "@/tableControls";
 import Pagination from "@/Components/Pagination";
 import SelectInput from "@/Components/SelectInput";
 import TextInput from "@/Components/TextInput";
@@ -9,37 +10,9 @@ import {
 import { Head, Link, router } from "@inertiajs/react";
 import TableHeading from "@/Components/TableHeading";
 
-export default function Index({ auth, projects, queryParams = null, success }) {
+export default function Index({ auth, projects, errors, queryParams = null, success }) {
   queryParams = queryParams || {};
-  const searchFieldChanged = (name, value) => {
-    if (value) {
-      queryParams[name] = value;
-    } else {
-      delete queryParams[name];
-    }
-
-    router.get(route("project.index"), queryParams);
-  };
-
-  const onKeyPress = (name, e) => {
-    if (e.key !== "Enter") return;
-
-    searchFieldChanged(name, e.target.value);
-  };
-
-  const sortChanged = (name) => {
-    if (name === queryParams.sort_field) {
-      if (queryParams.sort_direction === "asc") {
-        queryParams.sort_direction = "desc";
-      } else {
-        queryParams.sort_direction = "asc";
-      }
-    } else {
-      queryParams.sort_field = name;
-      queryParams.sort_direction = "asc";
-    }
-    router.get(route("project.index"), queryParams);
-  };
+  const { searchFieldChanged, onKeyPress, sortChanged } = tableControls(queryParams);
 
   const deleteProject = (project) => {
     if (!window.confirm("Are you sure you want to delete the project?")) {
@@ -69,7 +42,8 @@ export default function Index({ auth, projects, queryParams = null, success }) {
 
       <div className="py-12">
         <div className="max-w-7xl mx-auto sm:px-6 lg:px-8">
-          {success && (
+          {errors?.project && <p role="alert" className="mb-4 text-red-600">{errors.project}</p>}
+              {success && (
             <div className="bg-emerald-500 py-2 px-4 text-white rounded mb-4">
               {success}
             </div>
@@ -140,7 +114,7 @@ export default function Index({ auth, projects, queryParams = null, success }) {
                           onBlur={(e) =>
                             searchFieldChanged("name", e.target.value)
                           }
-                          onKeyPress={(e) => onKeyPress("name", e)}
+                          onKeyDown={(e) => onKeyPress("name", e)}
                         />
                       </th>
                       <th className="px-3 py-3">
