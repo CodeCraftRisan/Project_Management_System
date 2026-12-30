@@ -22,10 +22,10 @@ final class VisitorDatabase
         if (!$key || !is_file($file)) {
             if ($key) {
                 $session->invalidate();
-                return redirect("/demo");
+                return Inertia\Inertia::location('/demo');
             }
             if (!$request->is('demo')) {
-                return redirect('/demo');
+                return Inertia\Inertia::location('/demo');
             }
             if ($request->isMethod('POST')) {
                 $key = bin2hex(random_bytes(24));
@@ -42,7 +42,7 @@ final class VisitorDatabase
             DB::statement('PRAGMA max_page_count=1024');
         }
         if ($request->is('login', 'register', 'forgot-password', 'reset-password*', 'verify-email*', 'email/*')) {
-            return redirect('/demo');
+            return Inertia\Inertia::location('/demo');
         }
         if ($request->allFiles()) {
             return back()->withErrors(['image' => 'File uploads are disabled in the public demo.']);
