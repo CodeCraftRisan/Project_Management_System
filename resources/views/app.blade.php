@@ -15,6 +15,8 @@
         @viteReactRefresh
         @vite(['resources/js/app.jsx', "resources/js/Pages/{$page['component']}.jsx"])
         @inertiaHead
+        <link rel="stylesheet" href="/studio.css">
+        <script src="/motion.js" defer></script>
     </head>
     <body class="font-sans antialiased">
         @inertia
